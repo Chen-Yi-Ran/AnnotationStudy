@@ -7,6 +7,7 @@ import com.google.auto.service.AutoService
 
 import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import java.io.IOException
 import javax.annotation.processing.*
 import javax.lang.model.SourceVersion
 import javax.lang.model.element.Element
@@ -14,6 +15,8 @@ import javax.lang.model.element.TypeElement
 import javax.lang.model.util.Elements
 import javax.lang.model.util.Types
 import javax.tools.Diagnostic
+import javax.tools.StandardLocation
+
 /**
  * Create by ChenYiRan on 2025/12/6.
  * Description:
@@ -43,6 +46,10 @@ class IRouterProcessor: AbstractProcessor() {
     //生成类的包名
     private val  mGeneratePackage = "com.example.irouter_processor.generate"
 
+
+
+
+
     override fun init(processingEnv: ProcessingEnvironment?) {
         super.init(processingEnv)
         if(processingEnv == null) return
@@ -56,18 +63,26 @@ class IRouterProcessor: AbstractProcessor() {
 
 
     override fun process(annotations: MutableSet<out TypeElement>?, roundEnv: RoundEnvironment?): Boolean {
+        mMessage.printMessage(Diagnostic.Kind.NOTE,"start to process moduleName ${mModuleName}")
+        //生成模块名文件
+        //收集模块名
+        if(roundEnv?.processingOver()==true){
+            mMessage.printMessage(Diagnostic.Kind.NOTE,"print roundEnv is processingOver")
+            generateModuleFile()
+        }
 
         if(annotations.isNullOrEmpty()||roundEnv == null){
-            mMessage.printMessage(Diagnostic.Kind.NOTE,"没有地方使用注解")
+            mMessage.printMessage(Diagnostic.Kind.NOTE,"no place use annotation")
             return false
         }
         //获取所有的被注解的节点
         val elements = roundEnv.getElementsAnnotatedWith(IRouter::class.java)
 
         if(elements.isEmpty()){
-            mMessage.printMessage(Diagnostic.Kind.NOTE,"该注解仅支持Activity或Fragment")
+            mMessage.printMessage(Diagnostic.Kind.NOTE,"only support activity or fragment")
             return false
         }
+
 
         //获取activity的类型，转换成TypeMirror，用于判断
         val activityType = mElementUtils.getTypeElement(ProcessorConfig.ACTIVITY_PACKAGE).asType()
@@ -82,7 +97,7 @@ class IRouterProcessor: AbstractProcessor() {
             val path = iRouter.path
             //严谨性，进行判空
             if(path.isEmpty()){
-                mMessage.printMessage(Diagnostic.Kind.NOTE,"${className}中的path不能为空")
+                mMessage.printMessage(Diagnostic.Kind.NOTE,"${className} path can't empty")
             }
 
             //严谨性，进行判空
@@ -90,7 +105,7 @@ class IRouterProcessor: AbstractProcessor() {
                 mMessage.printMessage(
                     Diagnostic.Kind.NOTE,
                     """
-                        |请在gradle中进行配置
+                        |please gradle config
                         |kapt {
                         |    arguments {
                         |        arg("moduleName", project.getName())
@@ -118,7 +133,7 @@ class IRouterProcessor: AbstractProcessor() {
                     // 否则报错
                     mMessage.printMessage(
                         Diagnostic.Kind.ERROR,
-                        "@IRouter注解目前仅限用于Activity和Fragment类之上"
+                        "@IRouter only use activity or fragment"
                     )
                 }
             }
@@ -142,6 +157,8 @@ class IRouterProcessor: AbstractProcessor() {
         generatePathFile()
         //生成group文件
         generateGroupFile()
+
+
 
         return true
     }
@@ -292,6 +309,28 @@ class IRouterProcessor: AbstractProcessor() {
             .addType(typeSpec)
             .build()
             .writeTo(mFiler)
+    }
+
+    // 在 IRouterProcessor.kt 中
+    private fun generateModuleFile() {
+        if (mModuleName.isNullOrEmpty()) return
+
+        try {
+            // 文件名包含模块名，避免冲突！
+            val fileName = "assets/arouter/modules_${mModuleName!!.lowercase()}.json"
+            val resource = mFiler.createResource(
+                StandardLocation.CLASS_OUTPUT,
+                "",
+                fileName
+            )
+
+            resource.openWriter().use { w ->
+                w.write("[\"$mModuleName\"]")
+            }
+            mMessage.printMessage(Diagnostic.Kind.NOTE, "Generated $fileName")
+        } catch (e: IOException) {
+            e.printStackTrace()
+        }
     }
 
 
