@@ -1,0 +1,60 @@
+plugins {
+    alias(libs.plugins.kotlin.android)
+}
+def isRelease = rootProject.hasProperty('isRelease') ?
+        rootProject.isRelease.toBoolean() : false
+if (isRelease == true) {
+    apply plugin: "com.android.library"
+} else {
+    apply plugin: "com.android.application"
+}
+apply plugin: 'kotlin-kapt'
+
+
+kapt {
+    arguments {
+        arg("moduleName", project.getName())
+    }
+}
+android {
+    namespace 'com.example.component_order'
+    compileSdk 35
+
+    defaultConfig {
+        if(!isRelease){
+            applicationId "com.example.component_order"
+        }
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+}
+
+dependencies {
+
+    implementation project(":BaseLibrary")
+    kapt project(":irouter_processor")
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.activity
+    implementation libs.androidx.constraintlayout
+    testImplementation libs.junit
+    androidTestImplementation libs.androidx.junit
+    androidTestImplementation libs.androidx.espresso.core
+}

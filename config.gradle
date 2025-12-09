@@ -1,0 +1,16 @@
+ext{
+    //android开发版本配置
+    android = [
+            applicationId :"com.example.annotationtest",
+            minSdk: 24,
+            targetSdk: 34,
+            versionCode: 1,
+            versionName: "1.0"
+    ]
+    //BaseLibrary基础库
+    dep_base = [
+            //基础库
+            "ktx":"androidx.core:core-ktx:1.2.0",
+            "appcompat": "androidx.appcompat:appcompat:1.6.1",
+    ]
+}
